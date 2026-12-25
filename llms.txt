@@ -1,0 +1,64 @@
+# Trunfo Protocol Core
+
+> Open-source (Apache-2.0), dependency-free Go core for verifiable AI-agent actions: bilateral SCITT/COSE + Ed25519 + JCS receipts, RFC 6962 Merkle transparency logs, fork-positive reputation with Wilson 95% confidence intervals and k-anonymity, risk-adjusted routing, guardrails, and strictly simulated (dry_run) non-custodial clearing.
+
+Repository: https://github.com/thiagofreitas299-stack/trunfo-protocol-core
+Module: github.com/thiagofreitas299-stack/trunfo-protocol-core
+Version: v0.1.0
+Language: Go (standard library only)
+License: Apache-2.0
+
+## Core idea: fork-positive architecture
+
+- Anyone can fork the core and run a local node (trunfo-peer).
+- Forks anchor their Ed25519-signed local Merkle tree head at the global node via POST /v1/peering/anchor and receive a Global Witness Receipt verifiable offline.
+- Anonymized, verified tallies from forks increase the global sample size n, narrowing the Wilson 95% confidence interval by roughly 1/sqrt(n).
+- Demo result: prov-mcp-alpha went from n=20 (half-width +/-0.1136) to n=1020 (half-width +/-0.0114) after 2 external forks anchored: 9.94x tighter precision.
+- k-anonymity guard (k >= 50 distinct organizations by default) suppresses public scores that could expose a single tenant.
+
+## Packages
+
+- pkg/jcs: RFC 8785 JSON canonicalization; rejects invisible, bidirectional and control Unicode.
+- pkg/guardrails: prompt-injection detection (EN/PT); PII and secret redaction.
+- pkg/receipt: bilateral SCITT/COSE receipts (scitt-cose-ed25519-jcs-v1), milestones authorized / dispatched / confirmed|simulated, offline verification.
+- pkg/merkle: RFC 6962 Merkle log, signed tree heads, inclusion and consistency proofs, append-only revocation, k-of-n witness quorum.
+- pkg/reputation: sparse sum-Merkle reputation tree, Wilson CI95, k-anonymity.
+- pkg/peering: cross-witness peering for external forks.
+- pkg/router: risk-adjusted routing (cost / Wilson_CI95_lower), signed grants, schema pin, cache, evals, Prometheus metrics.
+- pkg/clearing: non-custodial facilitator locked to dry_run; 99.2% provider / 0.8% protocol simulated split; real money blocked.
+- pkg/nodehttp: HTTP server for all endpoints.
+
+## Commands
+
+- go run ./cmd/trunfo-demo : end-to-end demo.
+- go run ./cmd/trunfo-node -addr 127.0.0.1:8787 -k-anon 50 : global node.
+- go run ./cmd/trunfo-peer -peer-id ID -org-id ORG -global-url http://127.0.0.1:8787 : fork peer that anchors at the global node.
+
+## HTTP endpoints
+
+- GET /health
+- GET /v1/merkle/sth
+- POST /v1/peering/anchor
+- POST /v1/route
+- GET /v1/reputation
+- POST /v1/clearing/verify
+- POST /v1/clearing/settle (dry_run only)
+- GET /metrics
+
+## Verification
+
+- go vet ./...
+- go test -race ./...
+
+## Docs
+
+- [README](https://github.com/thiagofreitas299-stack/trunfo-protocol-core/blob/main/README.md)
+- [AGENTS.md](https://github.com/thiagofreitas299-stack/trunfo-protocol-core/blob/main/AGENTS.md)
+- [CONTRIBUTING.md](https://github.com/thiagofreitas299-stack/trunfo-protocol-core/blob/main/CONTRIBUTING.md)
+- [SECURITY.md](https://github.com/thiagofreitas299-stack/trunfo-protocol-core/blob/main/SECURITY.md)
+
+## Safety notes
+
+- Clearing never moves real money; it is simulated by design.
+- The HTTP node binds to localhost by default and has no built-in auth or TLS.
+- Signing keys are generated in memory at startup in this version; persist and protect keys before production use.
